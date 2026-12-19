@@ -72,11 +72,23 @@ export type HeldConfiguration = {
   saved?: SavedConfiguration;
 };
 
+type EndpointPreset = {
+  baseUrl: string;
+  model: string;
+  keyUrl: string;
+  keyLink: string;
+  /**
+   * Where the provider serves from, when a key works in one region only. The first is the default,
+   * and `baseUrl` is it. The window offers these instead of a Base URL field.
+   */
+  regions?: { name: string; baseUrl: string }[];
+};
+
 const endpointPresets: Record<
   string,
   // `keyLink` is written out whole: the article goes by how the name sounds ("an xAI"), not by
   // its first letter.
-  { baseUrl: string; model: string; keyUrl: string; keyLink: string }
+  EndpointPreset
 > = {
   // https://ai.google.dev/gemini-api/docs/openai
   google: {
@@ -100,6 +112,51 @@ const endpointPresets: Record<
     keyUrl: "https://platform.unbiased.ai/dashboard/keys",
     keyLink: "Get an Unbiased AI API key",
   },
+  /*
+   * https://docs.qwencloud.com/developer-guides/getting-started/regions
+   * A Qwen Cloud key answers only in the region it was made in (a key from another region is a
+   * 401), so the region is asked rather than assumed. qwen3.7-plus is the docs' recommended default
+   * and takes tools in every region.
+   */
+  qwen: {
+    baseUrl: "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1",
+    model: "qwen3.7-plus",
+    keyUrl: "https://home.qwencloud.com/api-keys",
+    keyLink: "Get a Qwen Cloud API key",
+    regions: [
+      {
+        name: "Singapore",
+        baseUrl:
+          "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1",
+      },
+      {
+        name: "US (Virginia)",
+        baseUrl: "https://us-east-1.maas.qwencloudapi.com/compatible-mode/v1",
+      },
+      {
+        name: "Germany (Frankfurt)",
+        baseUrl:
+          "https://eu-central-1.maas.qwencloudapi.com/compatible-mode/v1",
+      },
+      {
+        name: "Japan (Tokyo)",
+        baseUrl:
+          "https://ap-northeast-1.maas.qwencloudapi.com/compatible-mode/v1",
+      },
+      {
+        name: "China (Hong Kong)",
+        baseUrl: "https://cn-hongkong.maas.qwencloudapi.com/compatible-mode/v1",
+      },
+      {
+        name: "China (Beijing)",
+        baseUrl: "https://cn-beijing.maas.qwencloudapi.com/compatible-mode/v1",
+      },
+      {
+        name: "Token Plan (Singapore)",
+        baseUrl: "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+      },
+    ],
+  },
 };
 
 /** What approving in the browser does, for each provider that signs in that way. */
@@ -122,9 +179,10 @@ function endpointIdentity(baseUrl: string | undefined): string {
 
 function endpointProvider(baseUrl: string | undefined): string {
   return (
-    Object.entries(endpointPresets).find(
-      ([, preset]) =>
-        endpointIdentity(preset.baseUrl) === endpointIdentity(baseUrl),
+    Object.entries(endpointPresets).find(([, preset]) =>
+      [preset.baseUrl, ...(preset.regions ?? []).map((r) => r.baseUrl)].some(
+        (address) => endpointIdentity(address) === endpointIdentity(baseUrl),
+      ),
     )?.[0] ?? "openai-compatible"
   );
 }
@@ -1014,6 +1072,32 @@ export function ProviderPicker({
                     </p>
                   </details>
                 </>
+              )}
+              {preset?.regions && (
+                <div className="field">
+                  <label htmlFor="region">{row.name} region</label>
+                  <select
+                    id="region"
+                    value={
+                      preset.regions.find(
+                        (region) =>
+                          endpointIdentity(region.baseUrl) ===
+                          endpointIdentity(baseUrl),
+                      )?.baseUrl ?? preset.baseUrl
+                    }
+                    onChange={(e) => setBaseUrl(e.target.value)}
+                  >
+                    {preset.regions.map((region) => (
+                      <option key={region.baseUrl} value={region.baseUrl}>
+                        {region.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="footnote">
+                    Pick the region your API key was created in. A key only
+                    works in its own region.
+                  </p>
+                </div>
               )}
               <div className="field">
                 <label htmlFor="model">Model name</label>

@@ -32,6 +32,7 @@ export type ModelSource =
   | "anthropic"
   | "google"
   | "xai"
+  | "qwen"
   | "gateway"
   | "chatgpt"
   | "claude";

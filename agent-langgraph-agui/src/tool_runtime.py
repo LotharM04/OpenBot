@@ -124,7 +124,8 @@ def provider_refusal(error: BaseException) -> bool:
 # Google's "exceeded your current quota". The server's `model-billing.ts` reads the same.
 BILLING = re.compile(
     r"(no credits remaining|credit[_ ]balance|insufficient[_ ]quota|used all available credits"
-    r"|spending limit|exceeded your current quota|usage limits?|purchase (more )?credits)",
+    r"|spending limit|exceeded your current quota|usage limits?|purchase (more )?credits"
+    r"|arrearage|account is in good standing)",
     re.IGNORECASE,
 )
 
@@ -150,6 +151,8 @@ def provider_name() -> str:
         return "xAI"
     if host == "generativelanguage.googleapis.com":
         return "Google"
+    if host == "maas.qwencloudapi.com" or host.endswith(".maas.qwencloudapi.com"):
+        return "Qwen Cloud"
     if "/api/model-provider/" in base:
         # OpenBot's own sign-in proxy, which serves Google or xAI: the model says which.
         model = (os.environ.get("BOT_MODEL") or "").strip().lower()
