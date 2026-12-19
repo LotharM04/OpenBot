@@ -79,9 +79,19 @@ const unbiased = {
   keyLink: "Get an Unbiased AI API key",
 };
 
+/** A key only, and the key is bound to a region, so the row asks for the region instead of a URL. */
+const qwen = {
+  id: "qwen",
+  name: "Qwen Cloud",
+  baseUrl: "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1",
+  model: "qwen3.7-plus",
+  keyUrl: "https://home.qwencloud.com/api-keys",
+  keyLink: "Get a Qwen Cloud API key",
+};
+
 const allProviders: Provider[] = [
   ...providers,
-  ...[...cloudProviders, unbiased].map(
+  ...[...cloudProviders, unbiased, qwen].map(
     (provider): Provider => ({
       id: provider.id,
       name: provider.name,
@@ -1144,7 +1154,56 @@ for (const provider of cloudProviders) {
   });
 }
 
-for (const provider of [...cloudProviders, unbiased]) {
+test("Qwen Cloud asks which region the key belongs to and calls that region", async () => {
+  invokeHandler = async (command) => {
+    if (command === "providers") return allProviders;
+    throw new Error(`unexpected protected command ${command}`);
+  };
+  const user = userEvent.setup({ document });
+  const choices: unknown[] = [];
+  const view = await renderPicker((choice) => choices.push(choice));
+  await user.click(await view.findByRole("radio", { name: /Qwen Cloud/ }));
+  const region = view.getByLabelText("Qwen Cloud region");
+  expect(region).toHaveProperty("value", qwen.baseUrl);
+  expect(view.queryByLabelText("Base URL")).toBeNull();
+  await user.selectOptions(region, "Germany (Frankfurt)");
+  await user.type(
+    view.getByLabelText("Qwen Cloud API key"),
+    "synthetic-provider-key",
+  );
+  await user.click(view.getByRole("button", { name: "Continue" }));
+  expect(choices[0]).toEqual({
+    provider: "openai-compatible",
+    login: "endpoint",
+    baseUrl: "https://eu-central-1.maas.qwencloudapi.com/compatible-mode/v1",
+    model: "qwen3.7-plus",
+    apiKey: "synthetic-provider-key",
+  });
+});
+
+test("a saved Qwen Cloud region reopens on the Qwen Cloud row", async () => {
+  invokeHandler = async (command) => {
+    if (command === "providers") return allProviders;
+    throw new Error(`unexpected protected command ${command}`);
+  };
+  const user = userEvent.setup({ document });
+  const view = await renderPickerWithHeld({
+    OPENAI_BASE_URL:
+      "https://us-east-1.maas.qwencloudapi.com/compatible-mode/v1",
+    BOT_MODEL: "qwen4-max",
+  });
+  await user.click(await view.findByRole("radio", { name: /Qwen Cloud/ }));
+  expect(view.getByLabelText("Qwen Cloud region")).toHaveProperty(
+    "value",
+    "https://us-east-1.maas.qwencloudapi.com/compatible-mode/v1",
+  );
+  expect(view.getByLabelText("Model name")).toHaveProperty(
+    "value",
+    "qwen4-max",
+  );
+});
+
+for (const provider of [...cloudProviders, unbiased, qwen]) {
   test(`${provider.name} opens its API key page externally without sending entered credentials`, async () => {
     invokeHandler = async (command) => {
       if (command === "providers") return allProviders;

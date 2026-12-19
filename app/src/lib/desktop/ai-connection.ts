@@ -21,6 +21,13 @@ const PRESET_HOSTS: Record<string, string> = {
   "api.unbiased.ai": "Unbiased AI",
 };
 
+/** Qwen Cloud's preset is one host per region (`{region}.maas.qwencloudapi.com`), so it goes by suffix. */
+function presetFor(host: string): string | undefined {
+  if (PRESET_HOSTS[host]) return PRESET_HOSTS[host];
+  if (/(^|\.)maas\.qwencloudapi\.com$/i.test(host)) return "Qwen Cloud";
+  return undefined;
+}
+
 function signedIn(
   kind: NonNullable<DesktopAiConnection["kind"]>,
   host: string | null,
@@ -63,7 +70,7 @@ function signedIn(
         said: "Signed in with your xAI account.",
       };
     case "compatible-endpoint": {
-      const preset = host ? PRESET_HOSTS[host] : undefined;
+      const preset = host ? presetFor(host) : undefined;
       if (preset)
         return {
           provider: preset,

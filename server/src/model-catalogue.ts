@@ -66,6 +66,7 @@ export type ModelSource =
   | "anthropic"
   | "google"
   | "xai"
+  | "qwen"
   | "gateway"
   | "chatgpt"
   | "claude";
@@ -293,6 +294,7 @@ export function modelSourceFor(
   if (host === hostOf(OPENAI_API)) return "openai";
   if (host === "generativelanguage.googleapis.com") return "google";
   if (host === "api.x.ai") return "xai";
+  if (host && QWEN_CLOUD_HOST.test(host)) return "qwen";
   if (signedInThroughProxy(environment)) {
     const vendor = modelVendor(environment.BOT_MODEL?.trim() ?? "");
     if (vendor === "google" || vendor === "xai") return vendor;
@@ -390,6 +392,38 @@ function listingRequest(
   };
 }
 
+/**
+ * Qwen Cloud's model API, in any of its regions: `{region}.maas.qwencloudapi.com`, the bare
+ * `maas.qwencloudapi.com` (Singapore) and `token-plan.maas.qwencloudapi.com` (the Token Plan). The
+ * OpenAI-compatible path under each is `/compatible-mode/v1`
+ * (docs.qwencloud.com/developer-guides/getting-started/regions).
+ */
+export const QWEN_CLOUD_HOST = /(^|\.)maas\.qwencloudapi\.com$/i;
+
+/**
+ * The Qwen Cloud models a Bot can run on, offered because Qwen Cloud publishes no `/models` listing
+ * on its OpenAI-compatible API (docs.qwencloud.com/models/model-list). Each takes tools on Chat
+ * Completions in every region, which the older `qwen-plus`/`qwen-max` names do not: outside Beijing
+ * those answer without tools. `created` only orders them, newest line first; Qwen Cloud publishes no
+ * release times, and no effort is offered because none is documented that every one of them takes.
+ */
+const QWEN_CLOUD_MODELS: readonly Entry[] = [
+  { id: "qwen4-max", label: "Qwen4 Max", created: 4, family: "qwen-max" },
+  { id: "qwen3.8-max", label: "Qwen3.8 Max", created: 3, family: "qwen-max" },
+  {
+    id: "qwen3.8-flash",
+    label: "Qwen3.8 Flash",
+    created: 2,
+    family: "qwen-flash",
+  },
+  {
+    id: "qwen3.7-plus",
+    label: "Qwen3.7 Plus",
+    created: 1,
+    family: "qwen-plus",
+  },
+];
+
 /** OpenBot's own sign-in proxy for Google and xAI, which the Desktop points `OPENAI_BASE_URL` at. */
 function signedInThroughProxy(
   environment: Record<string, string | undefined>,
@@ -480,6 +514,14 @@ function signInFallback(
       !entries.some((entry) => entry.id === named)
     )
       entries.unshift({ id: named, created: 0, family: "grok" });
+    return entries;
+  }
+  if (source === "qwen") {
+    const entries: Entry[] = QWEN_CLOUD_MODELS.map((entry) => ({ ...entry }));
+    // The deployment's own model stays offered, whatever Qwen Cloud name it is.
+    const named = environment.BOT_MODEL?.trim();
+    if (named && !entries.some((entry) => entry.id === named))
+      entries.unshift({ id: named, created: 5 });
     return entries;
   }
   return undefined;

@@ -11,13 +11,14 @@
  * - xAI, 403: `{"code":"permission-denied","error":"Your team … has either used all available credits or reached its monthly spending limit. …"}`
  * - Anthropic, 400: `{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. …"}}`
  * - Google, 429: `{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. …","status":"RESOURCE_EXHAUSTED"}}`
+ * - Qwen Cloud, 400: `{"error":{"code":"Arrearage","message":"Access denied, please make sure your account is in good standing. …"}}`
  *
  * No imports, for the reason `model-rejection.ts` has none.
  */
 
 /** What the providers say when the money has run out, in any of their spellings. */
 export const BILLING =
-  /(no credits remaining|credit[_ ]balance|insufficient[_ ]quota|used all available credits|spending limit|exceeded your current quota|usage limits?|purchase (more )?credits)/i;
+  /(no credits remaining|credit[_ ]balance|insufficient[_ ]quota|used all available credits|spending limit|exceeded your current quota|usage limits?|purchase (more )?credits|arrearage|account is in good standing)/i;
 
 /** Who a person is told refused, by the model list's source. */
 export function providerName(source: string | undefined): string {
@@ -30,6 +31,8 @@ export function providerName(source: string | undefined): string {
       return "Google";
     case "xai":
       return "xAI";
+    case "qwen":
+      return "Qwen Cloud";
     case "chatgpt":
       return "ChatGPT";
     case "claude":

@@ -49,6 +49,7 @@ const SOURCE_NAMES: Record<ModelSource, string> = {
   anthropic: "Anthropic",
   google: "Google",
   xai: "xAI",
+  qwen: "Qwen Cloud",
   gateway: "OpenAI-compatible endpoint",
   chatgpt: "ChatGPT plan",
   claude: "Claude plan",

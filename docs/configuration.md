@@ -299,6 +299,32 @@ Two things are worth knowing before pointing a deployment at any gateway. Not ev
 
 The built-in Bots call a gateway's Chat Completions API (`/chat/completions`), which every OpenAI-compatible endpoint serves, unless their model takes tools only through the Responses API: `gpt-5.6` and later, the `-pro` models and `gpt-5.3-codex`, under a gateway's `openai/` name too. For those they call `/responses`, which a gateway or a proxy in front of OpenAI also serves. `COPILOTKIT_OPENAI_API=responses` or `chat` picks one API for every model instead. When OpenBot picks `/responses` itself, the server logs `openai-api` once at start-up, naming the model; a value you set is never changed, `chat` included, and any other value is an error when a built-in Bot runs.
 
+### Qwen Cloud
+
+[Qwen Cloud](https://www.qwencloud.com/) serves Qwen models over an OpenAI-compatible API, so it is configured as an `OPENAI_BASE_URL`. On OpenBot Desktop, pick **Qwen Cloud** on the model screen, choose the region your key was made in, and paste the key. From source, set:
+
+```sh
+OPENAI_BASE_URL=https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1
+OPENAI_API_KEY=sk-ws-...        # from https://home.qwencloud.com/api-keys
+BOT_MODEL=qwen3.7-plus
+# The LangGraph Bot reads the same three with its default BOT_PROVIDER=openai.
+```
+
+and in the tenant package:
+
+```yaml
+model:
+  provider: openai
+  credential_secret_ref: openai-api-key
+  default_model: qwen3.7-plus
+```
+
+A Qwen Cloud key works only in the region it was created in; any other region answers 401. Swap `ap-southeast-1` for your region (`us-east-1`, `eu-central-1`, `ap-northeast-1`, `cn-hongkong`, `cn-beijing`). A Token Plan key (`sk-sp-...`) uses `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1` instead, and the two key kinds are not interchangeable.
+
+Use a model that takes tools in your region: `qwen3.7-plus` (the recommended default), `qwen4-max`, `qwen3.8-max` or `qwen3.8-flash`. The older `qwen-plus`, `qwen-max`, `qwen-flash` and `qwen3-coder-flash` take tools only in Beijing, and a Bot without tools cannot drive its computer. Leave `BOT_RESPONSES_API` and `BOT_REASONING_EFFORT` unset: the Bots call Chat Completions for Qwen models, which is the API Qwen Cloud documents. Qwen4 Max and Qwen3.8 Max think by default.
+
+Qwen Cloud publishes no `/models` listing, so the model picker offers the four models above, plus `BOT_MODEL` when it names another. Qwen Cloud's Anthropic-compatible endpoint (`/apps/anthropic`) can also stand behind `ANTHROPIC_BASE_URL`, but the OpenAI-compatible one above is the supported route.
+
 ## The model list
 
 The model picker in a Bot's composer offers the models the deployment's credential can use, and how hard each one can think, per conversation and turn by turn: a change applies to the next message. It applies to built-in Bots and to the harness picked in setup when it is OpenBot's own LangGraph or Claude Agent SDK harness; a Bot on any other framework picks its own model.
@@ -311,13 +337,14 @@ Who decides what is offered depends on who uses the deployment. With `OPENBOT_SI
 | Anthropic key | `GET https://api.anthropic.com/v1/models` | Anthropic's own `capabilities.effort` |
 | Google key or sign-in | Google's model list (the OpenAI-compatible `/models` for a key, the native list for a sign-in) | models.dev |
 | xAI key or sign-in | `GET https://api.x.ai/v1/language-models` | xAI's own `capabilities.reasoning_effort` and default |
+| Qwen Cloud key | the endpoint's `/models` if it ever answers; until then OpenBot's own list of Qwen Cloud's tool-calling models (`qwen4-max`, `qwen3.8-max`, `qwen3.8-flash`, `qwen3.7-plus`) | none: each model thinks on its own default |
 | ChatGPT plan | the plan's own Codex listing, read by the LangGraph harness that holds the sign-in | the plan's `supported_reasoning_levels` and default |
 | Claude plan | `GET https://api.anthropic.com/v1/models` with the plan's token | Anthropic's own `capabilities.effort` |
 | Any other `OPENAI_BASE_URL` | the endpoint's `/models`, as it is | models.dev, for names it knows |
 
 The default, when nobody has picked, is the operator's model: `BOT_MODEL`, or the model chosen on the Desktop setup screen, while the credential lists it. When nobody named one, or the named one is not in the credential's list (a ChatGPT plan given `gpt-5.5`, say), the default is the middle of the provider's current line: the newest model of each line still current, ordered by price, and the one in the middle (GPT-6.1 Terra, Claude Sonnet, Gemini Flash). A gateway keeps the model its operator named while it lists it. Nothing in OpenBot names a model on the operator's behalf: `docker-compose.yml` leaves `BOT_MODEL` empty when unset, and the Desktop writes it only for a model the person chose. A model nothing describes yet is still listed, and runs on its own default effort.
 
-Nothing in this is a table OpenBot ships. The listing and the capability data are read at start-up and then every six hours in the background, never on a message. A refresh that fails keeps the last good list. When a provider refuses a model as unknown or unsupported, the list is read again at once, at most once a minute, so a retired model drops out without waiting. Set `OPENBOT_MODEL_CAPABILITIES_URL` to a mirror of models.dev, or `off`.
+Apart from the stand-in lists for a sign-in or provider that cannot be listed (a Claude plan, xAI through OpenBot's sign-in, Qwen Cloud), nothing in this is a table OpenBot ships. The listing and the capability data are read at start-up and then every six hours in the background, never on a message. A refresh that fails keeps the last good list. When a provider refuses a model as unknown or unsupported, the list is read again at once, at most once a minute, so a retired model drops out without waiting. Set `OPENBOT_MODEL_CAPABILITIES_URL` to a mirror of models.dev, or `off`.
 
 ## Voice dictation
 

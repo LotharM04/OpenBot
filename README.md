@@ -179,7 +179,7 @@ To run the open-source template locally, you’ll need the following.
 - Docker, for PostgreSQL and the shipped Bots.
 - [Bun](https://bun.sh) 1.4+, for the app, the API server and the tests (some tests fail on 1.3).
 - A CopilotKit Intelligence project and license. A free plan is available, and Intelligence can be self-hosted.
-- A model key. The proof-of-concept Bot uses OpenAI; the LangGraph Bot can use OpenAI, Anthropic, or Google.
+- A model key. The proof-of-concept Bot uses OpenAI; the LangGraph Bot can use OpenAI, Anthropic, or Google. Any OpenAI-compatible endpoint works for both, [Qwen Cloud](docs/configuration.md#qwen-cloud) included.
 
 ### Quick start
 

@@ -528,7 +528,8 @@ button.text-link:hover:not(:disabled) {
   margin-bottom: 6px;
 }
 
-.field input {
+.field input,
+.field select {
   font: inherit;
   font-size: var(--text-sm);
   width: 100%;
@@ -547,7 +548,8 @@ button.text-link:hover:not(:disabled) {
   color: var(--muted-foreground);
 }
 
-.field input:focus-visible {
+.field input:focus-visible,
+.field select:focus-visible {
   border-color: var(--ring);
   outline: none;
   box-shadow: 0 0 0 3px var(--lilac-30);
@@ -1806,7 +1808,8 @@ a:hover {
     background: color-mix(in srgb, var(--input) 50%, transparent);
   }
 
-  .field input {
+  .field input,
+  .field select {
     background: color-mix(in srgb, var(--input) 30%, transparent);
   }
 

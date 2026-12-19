@@ -125,6 +125,20 @@ pub fn catalogue() -> Vec<Provider> {
             caution: None,
         },
         Provider {
+            id: "qwen".into(),
+            name: "Qwen Cloud".into(),
+            summary: "Use a Qwen Cloud API key for Qwen models in your region.".into(),
+            /*
+             * A key only: Qwen Cloud offers no sign-in for other people's tools. Its keys are bound
+             * to the region they were made in, so the window asks which region, and nothing else
+             * that a base URL would.
+             */
+            logins: vec![Login::Endpoint],
+            // No mark is vendored for Qwen Cloud yet; the row shows its name alone.
+            mark: None,
+            caution: None,
+        },
+        Provider {
             id: "openai-compatible".into(),
             name: "Any OpenAI-compatible endpoint".into(),
             summary: "Azure, Bedrock, Mistral, DeepSeek, Ollama, vLLM or your own.".into(),
@@ -152,7 +166,7 @@ mod tests {
             .collect();
         assert_eq!(
             asking,
-            vec!["google", "xai", "unbiased", "openai-compatible"]
+            vec!["google", "xai", "unbiased", "qwen", "openai-compatible"]
         );
         for provider in catalogue()
             .into_iter()
@@ -180,7 +194,7 @@ mod tests {
 
     /// Named providers stay ahead of the custom endpoint escape hatch.
     #[test]
-    fn five_named_providers_and_one_custom_endpoint() {
+    fn six_named_providers_and_one_custom_endpoint() {
         let rows = catalogue();
         let ids: Vec<&str> = rows.iter().map(|provider| provider.id.as_str()).collect();
         assert_eq!(
@@ -191,6 +205,7 @@ mod tests {
                 "google",
                 "xai",
                 "unbiased",
+                "qwen",
                 "openai-compatible"
             ]
         );
